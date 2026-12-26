@@ -2,9 +2,15 @@
 
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import pool from "@/lib/db";
+import { occupationExterne } from "@/lib/ical";
 
 export async function POST(req: Request) {
-  const { name, email, message } = await req.json();
+  const corps = await req.json().catch(() => null);
+  const { name, email, message } = corps ?? {};
+  if ([name, email, message].some(v => typeof v !== "string" || !v.trim() || v.length > 5000))
+    return NextResponse.json({ error: "Demande invalide" }, { status: 400 });
+  const h = (v: string) => v.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
   const transporter = nodemailer.createTransport({
     service: "gmail",
@@ -26,12 +32,12 @@ export async function POST(req: Request) {
       </div>
 
       <div style="margin-bottom: 30px;">
-        <p style="margin: 5px 0;"><strong style="text-transform: uppercase; font-size: 11px; color: #d4af37;">Expéditeur :</strong><br/> ${name}</p>
-        <p style="margin: 5px 0;"><strong style="text-transform: uppercase; font-size: 11px; color: #d4af37;">Email :</strong><br/> ${email}</p>
+        <p style="margin: 5px 0;"><strong style="text-transform: uppercase; font-size: 11px; color: #d4af37;">Expéditeur :</strong><br/> ${h(name)}</p>
+        <p style="margin: 5px 0;"><strong style="text-transform: uppercase; font-size: 11px; color: #d4af37;">Email :</strong><br/> ${h(email)}</p>
       </div>
 
       <div style="background-color: #fafafa; padding: 25px; border-left: 3px solid #d4af37; font-style: italic;">
-        ${message.replace(/\n/g, '<br/>')}
+        ${h(message).replace(/\n/g, '<br/>')}
       </div>
 
       <div style="margin-top: 40px; text-align: center; font-size: 11px; color: #aaa; border-top: 1px solid #eee; padding-top: 20px;">
@@ -51,46 +57,23 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ message: "Sent" }, { status: 200 });
   } catch (error) {
-    return NextResponse.json({ error }, { status: 500 });
+    console.error(error);
+    return NextResponse.json({ error: "Envoi impossible" }, { status: 500 });
   }
 }
 
-const ICAL_URLS = [
-  process.env.AIRBNB_ICAL_URL!,   // URL iCal Airbnb
-  process.env.BOOKING_ICAL_URL!,    // URL iCal Booking.com
-];
-
-// Parser iCal minimaliste — extrait les VEVENT avec DTSTART / DTEND
-function parseIcal(text: string): { start: Date; end: Date }[] {
-  const ranges: { start: Date; end: Date }[] = [];
-  const events = text.split("BEGIN:VEVENT");
-
-  for (const block of events.slice(1)) {
-    const startMatch = block.match(/DTSTART(?:;VALUE=DATE)?[^:]*:(\d{8})/);
-    const endMatch = block.match(/DTEND(?:;VALUE=DATE)?[^:]*:(\d{8})/);
-    if (!startMatch || !endMatch) continue;
-
-    const parse = (s: string) =>
-      new Date(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T00:00:00`);
-
-    ranges.push({ start: parse(startMatch[1]), end: parse(endMatch[1]) });
-  }
-  return ranges;
-}
-
-export async function GET() {
+export async function GET(req: Request) {
+  const logement = new URL(req.url).searchParams.get("logement") ?? "";
   try {
-    const results = await Promise.all(
-      ICAL_URLS.map(url => fetch(url, { next: { revalidate: 3600 } }).then(r => r.text()))
-    );
-
-    const ranges = results.flatMap(parseIcal);
-
-    return NextResponse.json(ranges.map(r => ({
-      start: r.start.toISOString(),
-      end: r.end.toISOString(),
-    })));
+    const [externes, site] = await Promise.all([
+      occupationExterne(logement),
+      pool.query(
+        "SELECT arrivee::text, depart::text FROM reservations WHERE logement = $1 AND (statut = 'payee' OR expire_le > now())",
+        [logement]),
+    ]);
+    return NextResponse.json([...externes, ...site.rows].map(r => ({ start: `${r.arrivee}T00:00:00`, end: `${r.depart}T00:00:00` })));
   } catch (e) {
-    return NextResponse.json({ error: "Fetch failed" }, { status: 500 });
+    console.error(e);
+    return NextResponse.json({ error: "Calendrier indisponible" }, { status: 500 });
   }
 }

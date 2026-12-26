@@ -1,7 +1,7 @@
 import { useEffect, useState, ChangeEvent } from 'react';
 import { useRouter } from 'next/router';
 import { GetServerSideProps } from 'next';
-import { parse } from 'cookie';
+import { isAdminAuthenticated } from '../../lib/auth';
 import '../../styles/admin.css';
 
 interface Article {
@@ -15,12 +15,10 @@ interface Article {
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const { req } = context;
-  const cookies = req.headers.cookie ? parse(req.headers.cookie) : {};
-
-  if (cookies['admin_auth'] !== 'admin_logged_in') {
+  if (!isAdminAuthenticated(req)) {
     return {
       redirect: {
-        destination: '/admin/login',
+        destination: '/admin-login',
         permanent: false,
       },
     };
@@ -41,7 +39,7 @@ export default function AdminDashboard() {
   const fetchArticles = () =>
     fetch('/api/admin/articles').then(async res => {
       if (res.status === 401) {
-        router.push('/admin/login');
+        router.push('/admin-login');
         return;
       }
       if (!res.ok) {                

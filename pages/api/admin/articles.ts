@@ -14,6 +14,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   try {
   } catch (e) {
-    res.status(500).json({ error: 'Erreur serveur', details: e });
+    console.error(e);
+    res.status(500).json({ error: 'Erreur serveur' });
   }
 };

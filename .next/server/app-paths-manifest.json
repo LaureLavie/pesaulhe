@@ -1,6 +1,0 @@
-{
-  "/api/route": "app/api/route.js",
-  "/page": "app/page.js",
-  "/reservation/page": "app/reservation/page.js",
-  "/chambres/page": "app/chambres/page.js"
-}

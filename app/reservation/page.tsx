@@ -343,19 +343,26 @@ export default function ReservationPage() {
   const [submitStatus, setSubmitStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
 
  
+  const [erreur, setErreur] = useState("");
   const [bookedRanges, setBookedRanges] = useState<{ start: Date; end: Date }[]>([]);
 
+  const logement = hebergement === "gite" ? "gite" : chambreSlug;
+
   useEffect(() => {
-    fetch("/api/")
+    setBookedRanges([]);
+    if (!logement) return;
+    let actif = true;
+    fetch(`/api/?logement=${logement}`)
       .then(r => r.json())
       .then((data: { start: string; end: string }[]) => {
-        setBookedRanges(data.map(r => ({
+        if (actif) setBookedRanges(data.map(r => ({
           start: new Date(r.start),
           end:   new Date(r.end),
         })));
       })
       .catch(console.error);
-  }, []);
+    return () => { actif = false; };
+  }, [logement]);
 
   const maxPersons = hebergement === "gite" ? GITE_MAX_CAPACITY :
     hebergement === "chambres" && chambreSlug
@@ -403,37 +410,23 @@ export default function ReservationPage() {
     if (!canSubmit) return;
     setSubmitStatus("sending");
 
-    const chambre = hebergement === "chambres" ? CHAMBRES.find(c => c.slug === chambreSlug) : null;
-    const totalPersons = adults + children;
-
-    const body = {
-      name,
-      email,
-      message: `
-== DEMANDE DE RÉSERVATION ==
-
-Hébergement : ${hebergement === "gite" ? "Gîte Noulibos" : `Chambres d'hôtes Pesaulhe — ${chambre?.name}`}
-Arrivée : ${checkIn ? formatDate(checkIn) : "-"}
-Départ : ${checkOut ? formatDate(checkOut) : "-"}
-Durée : ${nights} nuit${nights >= 1 ? "s" : ""}
-Adultes : ${adults}
-Enfants : ${children}
-Total personnes : ${totalPersons}
-Animaux : ${animals ? "Oui" : "Non"}
-
-Téléphone : ${phone || "Non renseigné"}
-Demandes particulières : ${notes || "Aucune"}
-      `.trim(),
-    };
-
+    const jour = (d: Date) => d.toLocaleDateString("sv-SE");
     try {
-      const res = await fetch("/api/", {
+      const res = await fetch("/api/checkout", {
         method: "POST",
-        body: JSON.stringify(body),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          logement, nom: name, email, telephone: phone,
+          arrivee: jour(checkIn!), depart: jour(checkOut!),
+          personnes: adults + children,
+          details: `Adultes : ${adults}, enfants : ${children}. Animaux : ${animals ? "oui" : "non"}. ${notes}`,
+        }),
       });
-      if (res.ok) setSubmitStatus("sent");
-      else setSubmitStatus("error");
+      const data = await res.json();
+      if (res.ok && data.url) window.location.assign(data.url);
+      else { setErreur(data.error ?? ""); setSubmitStatus("error"); }
     } catch {
+      setErreur("");
       setSubmitStatus("error");
     }
   };
@@ -792,7 +785,7 @@ Demandes particulières : ${notes || "Aucune"}
 
                   {submitStatus === "error" && (
                     <p className="text-red-500 text-xs flex items-center gap-2">
-                      <AlertCircle size={13} /> Une erreur est survenue. Veuillez réessayer ou nous contacter directement.
+                      <AlertCircle size={13} /> {erreur || "Une erreur est survenue. Veuillez réessayer ou nous contacter directement."}
                     </p>
                   )}
 
@@ -804,11 +797,11 @@ Demandes particulières : ${notes || "Aucune"}
                       (!canSubmit || submitStatus === "sending") && "opacity-50 cursor-not-allowed"
                     )}
                   >
-                    {submitStatus === "sending" ? "Envoi en cours..." : "Envoyer ma demande de réservation"}
+                    {submitStatus === "sending" ? "Redirection..." : "Réserver et payer"}
                   </button>
 
                   <p className="text-xs text-muted-foreground text-center italic">
-                    Votre demande sera confirmée par email dans les 24h. Aucun paiement n'est requis à ce stade.
+                    Paiement sécurisé par carte via Stripe. La réservation est confirmée après paiement.
                   </p>
                 </form>
               )}

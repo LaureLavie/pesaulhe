@@ -1,33 +1,43 @@
-import { NextApiRequest } from 'next';
+import type { IncomingMessage, ServerResponse } from 'http';
+import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import { serialize, parse } from 'cookie';
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const COOKIE_NAME = 'admin_auth';
-const COOKIE_VALUE = 'admin_logged_in';
+const DUREE = 60 * 60 * 8; // 8 h
 
-export function isAdminAuthenticated(req: NextApiRequest) {
-  const cookies = req.headers.cookie ? parse(req.headers.cookie) : {};
-  return cookies[COOKIE_NAME] === COOKIE_VALUE;
+// Sans secret assez long, personne ne peut se connecter
+function secret() {
+  const s = process.env.SESSION_SECRET;
+  return s && s.length >= 32 ? s : null;
+}
+const signer = (data: string, key: string) => createHmac('sha256', key).update(data).digest('hex');
+const egal = (a: string, b: string) =>
+  timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
+
+export function checkPassword(password: unknown) {
+  const attendu = process.env.ADMIN_PASSWORD;
+  return !!attendu && !!secret() && typeof password === 'string' && egal(password, attendu);
 }
 
-export function setAdminCookie(res: any) {
-  res.setHeader('Set-Cookie', serialize(COOKIE_NAME, COOKIE_VALUE, {
-    httpOnly: true,
-    path: '/',
-    maxAge: 60 * 60 * 8, // 8h
-    sameSite: 'lax',
+export function isAdminAuthenticated(req: IncomingMessage) {
+  const key = secret();
+  if (!key) return false;
+  const [exp, sig] = (parse(req.headers.cookie ?? '')[COOKIE_NAME] ?? '').split('.');
+  return !!sig && Number(exp) > Date.now() && egal(sig, signer(exp, key));
+}
+
+function cookie(res: ServerResponse, value: string, maxAge: number) {
+  res.setHeader('Set-Cookie', serialize(COOKIE_NAME, value, {
+    httpOnly: true, path: '/', maxAge, sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
   }));
 }
 
-export function clearAdminCookie(res: any) {
-  res.setHeader('Set-Cookie', serialize(COOKIE_NAME, '', {
-    httpOnly: true,
-    path: '/',
-    maxAge: 0,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-  }));
+export function setAdminCookie(res: ServerResponse) {
+  const exp = String(Date.now() + DUREE * 1000);
+  cookie(res, `${exp}.${signer(exp, secret()!)}`, DUREE);
 }
 
-export { ADMIN_PASSWORD };
+export function clearAdminCookie(res: ServerResponse) {
+  cookie(res, '', 0);
+}
