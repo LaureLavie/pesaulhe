@@ -345,17 +345,23 @@ export default function ReservationPage() {
  
   const [bookedRanges, setBookedRanges] = useState<{ start: Date; end: Date }[]>([]);
 
+  const logement = hebergement === "gite" ? "gite" : chambreSlug;
+
   useEffect(() => {
-    fetch("/api/")
+    setBookedRanges([]);
+    if (!logement) return;
+    let actif = true;
+    fetch(`/api/?logement=${logement}`)
       .then(r => r.json())
       .then((data: { start: string; end: string }[]) => {
-        setBookedRanges(data.map(r => ({
+        if (actif) setBookedRanges(data.map(r => ({
           start: new Date(r.start),
           end:   new Date(r.end),
         })));
       })
       .catch(console.error);
-  }, []);
+    return () => { actif = false; };
+  }, [logement]);
 
   const maxPersons = hebergement === "gite" ? GITE_MAX_CAPACITY :
     hebergement === "chambres" && chambreSlug

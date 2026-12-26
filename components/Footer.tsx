@@ -7,7 +7,7 @@ const navLinks = [
   { href: "/gite", label: "Gîte" },
   { href: "/blog", label: "Blog Béarnais" },
   { href: "/contact", label: "Contact" },
-  { href: "/reserver", label: "Réserver" },
+  { href: "/reservation", label: "Réserver" },
 ];
 
 export function Footer() {

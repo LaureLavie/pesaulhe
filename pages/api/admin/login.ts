@@ -1,10 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { ADMIN_PASSWORD, setAdminCookie, clearAdminCookie } from '../../../lib/auth';
+import { checkPassword, setAdminCookie, clearAdminCookie } from '../../../lib/auth';
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method === 'POST') {
     const { password } = req.body;
-    if (password === ADMIN_PASSWORD) {
+    if (checkPassword(password)) {
       setAdminCookie(res);
       res.status(200).json({ success: true });
     } else {

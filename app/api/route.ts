@@ -55,10 +55,18 @@ export async function POST(req: Request) {
   }
 }
 
-const ICAL_URLS = [
-  process.env.AIRBNB_ICAL_URL!,   // URL iCal Airbnb
-  process.env.BOOKING_ICAL_URL!,    // URL iCal Booking.com
-];
+// Un calendrier par logement (plusieurs URL séparées par des virgules)
+const CALENDRIERS: Record<string, string | undefined> = {
+  roussanne: process.env.ICAL_ROUSSANNE,
+  "manseng-folies": process.env.ICAL_MANSENG,
+  gite: process.env.ICAL_GITE,
+};
+
+// Tant qu'un logement n'est pas configuré, on garde les anciens calendriers
+function urlsPour(logement: string) {
+  const propres = CALENDRIERS[logement] ?? [process.env.AIRBNB_ICAL_URL, process.env.BOOKING_ICAL_URL].join(",");
+  return propres.split(",").map(u => u.trim()).filter(Boolean);
+}
 
 // Parser iCal minimaliste — extrait les VEVENT avec DTSTART / DTEND
 function parseIcal(text: string): { start: Date; end: Date }[] {
@@ -78,10 +86,14 @@ function parseIcal(text: string): { start: Date; end: Date }[] {
   return ranges;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const logement = new URL(req.url).searchParams.get("logement") ?? "";
   try {
     const results = await Promise.all(
-      ICAL_URLS.map(url => fetch(url, { next: { revalidate: 3600 } }).then(r => r.text()))
+      urlsPour(logement).map(url => fetch(url, { next: { revalidate: 3600 } }).then(r => {
+        if (!r.ok) throw new Error("iCal indisponible");
+        return r.text();
+      }))
     );
 
     const ranges = results.flatMap(parseIcal);
