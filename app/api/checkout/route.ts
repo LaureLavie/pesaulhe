@@ -15,7 +15,10 @@ export async function POST(req: Request) {
   const calcul = calculer(b.logement, b.arrivee, b.depart, b.personnes);
   if ("erreur" in calcul) return erreur(calcul.erreur!);
   const site = process.env.SITE_URL, cle = process.env.STRIPE_SECRET_KEY;
-  if (!site || !cle) return erreur("Paiement non configuré.", 503);
+  if (!site || !cle) {
+    console.error(`Variables manquantes : ${[!site && "SITE_URL", !cle && "STRIPE_SECRET_KEY"].filter(Boolean).join(", ")}`);
+    return erreur("Paiement non configuré.", 503);
+  }
 
   const logement: Logement = b.logement;
   let id: string | undefined;
