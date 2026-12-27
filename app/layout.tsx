@@ -1,23 +1,7 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Raleway } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import Navbar from "@/components/Navbar";
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
-
-const raleway = Raleway({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  variable: "--font-raleway",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -39,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
     return (
-    <html lang="fr" className={`${cormorant.variable} ${raleway.variable}`}>
+    <html lang="fr">
       <body className="min-h-screen flex flex-col">   
         <Navbar />     
         <main className="flex-1">{children}</main>
