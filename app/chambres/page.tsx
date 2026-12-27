@@ -7,7 +7,7 @@ const chambres = [
     slug: "roussanne",
     name: "La Roussanne",
     tagline: "Clin d'oeil sur la pêche de Monein.",
-    price: "50€",
+    price: "60€",
     capacity: "2 personnes",
     thumbnail:
       "https://res.cloudinary.com/immerswrite/image/upload/v1777293018/peches_myouyc.jpg",
@@ -32,8 +32,8 @@ const chambres = [
     slug: "manseng-folies",
     name: "Manseng'Folies",
     tagline: "L'esprit du Vignoble du Jurançon",
-    price: "60€",
-    capacity: "5 personnes",
+    price: "80€",
+    capacity: "3 personnes",
     thumbnail:
       "https://res.cloudinary.com/immerswrite/image/upload/v1777362072/mansengfoliesroom_keuxxy.avif",
     description:

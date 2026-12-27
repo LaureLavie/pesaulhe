@@ -1,8 +1,8 @@
 // Règles et tarifs côté serveur : le navigateur n'envoie jamais de prix
 export const LOGEMENTS = {
-  roussanne: { nom: "La Roussanne", prix: 50, capacite: 2, minNuits: 1, mois: null },
-  "manseng-folies": { nom: "Manseng'Folies", prix: 60, capacite: 5, minNuits: 1, mois: null },
-  gite: { nom: "Gîte Noulibos", prix: 120, capacite: 12, minNuits: 2, mois: [4, 11] },
+  roussanne: { nom: "La Roussanne", prix: 60, capacite: 2, minNuits: 1, mois: null },
+  "manseng-folies": { nom: "Manseng'Folies", prix: 80, capacite: 3, minNuits: 1, mois: null },
+  gite: { nom: "Gîte Noulibos", prix: 130, capacite: 12, minNuits: 2, mois: [4, 11] },
 } as const;
 export type Logement = keyof typeof LOGEMENTS;
 export const estLogement = (s: unknown): s is Logement => typeof s === "string" && Object.hasOwn(LOGEMENTS, s);

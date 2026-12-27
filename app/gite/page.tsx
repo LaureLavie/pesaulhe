@@ -180,7 +180,7 @@ export default function GitePage() {
             { value: "12", unit: "personnes", label: "Capacité max." },
             { value: "5", unit: "chambres", label: "spacieuses" },
             { value: "150 m²", unit: "", label: "Surface habitable" },
-            { value: "À partir de", unit: "120€ / nuit", label: "Tarif fixe" },
+            { value: "À partir de", unit: "130€ / nuit", label: "Tarif fixe" },
           ].map((item, i) => (
             <div key={i}>
               <div className="font-display text-3xl md:text-4xl italic text-foreground leading-none">
