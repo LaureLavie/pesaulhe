@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const chambres = [
@@ -59,166 +58,68 @@ const chambres = [
   },
 ];
 
-function ChambreCard({ chambre }: { chambre: (typeof chambres)[0] }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activePhoto, setActivePhoto] = useState(0);
-
+function ChambreDetail({ chambre }: { chambre: (typeof chambres)[0] }) {
+  const [photo, setPhoto] = useState(0);
   return (
-    <div className="group border-b border-border last:border-b-0">
-      {/* Vignette + en-tête cliquable */}
-      <div className="py-8">
-        <div className="overflow-hidden shadow-editorial mb-6 aspect-[4/3] relative">
-          <img
-            src={chambre.thumbnail}
-            alt={chambre.name}
-            className="w-full h-full object-cover transition-soft group-hover:scale-105"
-          />
+    <section id="detail-chambre" className="mt-10 grid gap-8 border-t border-border pt-10 md:grid-cols-2">
+      <div className="space-y-3">
+        <div className="aspect-[4/3] overflow-hidden shadow-frame">
+          <img src={chambre.gallery[photo]} alt={chambre.name} className="h-full w-full object-cover" />
         </div>
-
-        {/* Titre cliquable */}
-        <button
-          onClick={() => setIsOpen((v) => !v)}
-          className="w-full text-left flex items-start justify-between gap-4 group/btn"
-          aria-expanded={isOpen}
-        >
-          <div>
-            <h3
-              className={cn(
-                "text-3xl font-display italic transition-soft",
-                isOpen ? "text-accent" : "group-hover/btn:text-accent"
-              )}
-            >
-              {chambre.name}
-            </h3>
-            <p className="text-muted-foreground mt-1">{chambre.tagline}</p>
-          </div>
-
-          <div className="flex items-center gap-4 shrink-0 mt-1">
-            <span className="text-accent font-display text-lg italic">
-              {chambre.price} / nuit
-            </span>
-            <span
-              className={cn(
-                "text-muted-foreground transition-transform duration-500",
-                isOpen ? "rotate-180" : "rotate-0"
-              )}
-            >
-              <ChevronDown size={20} />
-            </span>
-          </div>
-        </button>
-      </div>
-
-      {/* Panneau dépliable */}
-      <div
-        className={cn(
-          "grid transition-all duration-700 ease-[cubic-bezier(0.25,0.46,0.45,0.94)]",
-          isOpen
-            ? "grid-rows-[1fr] opacity-100 mb-10"
-            : "grid-rows-[0fr] opacity-0 mb-0"
-        )}
-      >
-        <div className="overflow-hidden">
-          <div className="pt-2 pb-6">
-            {/* Séparateur décoratif */}
-            <div className="flex items-center gap-4 mb-8">
-              <span className="rule flex-1" />
-              <span className="eyebrow text-[0.6rem] text-accent tracking-[0.3em]">
-                {chambre.capacity}
-              </span>
-              <span className="rule flex-1" />
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-10">
-              {/* Galerie photos */}
-              <div className="space-y-3">
-                <div className="aspect-[4/3] overflow-hidden shadow-frame">
-                  <img
-                    src={chambre.gallery[activePhoto]}
-                    alt={chambre.name}
-                    className="w-full h-full object-cover transition-soft"
-                  />
-                </div>
-                {chambre.gallery.length > 1 && (
-                  <div className="flex gap-3">
-                    {chambre.gallery.map((src, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setActivePhoto(i)}
-                        className={cn(
-                          "flex-1 aspect-[3/2] overflow-hidden transition-soft",
-                          activePhoto === i
-                            ? "ring-2 ring-accent ring-offset-2 opacity-100"
-                            : "opacity-50 hover:opacity-80"
-                        )}
-                      >
-                        <img
-                          src={src}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Description + prestations */}
-              <div className="flex flex-col justify-between gap-8">
-                <div>
-                  <p className="text-foreground/80 leading-relaxed text-sm font-sans">
-                    {chambre.description}
-                  </p>
-                </div>
-
-                <ul className="space-y-2">
-                  {chambre.details.map((d, i) => (
-                    <li key={i} className="flex items-start gap-3 text-sm">
-                      <span className="mt-[6px] w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                      <span className="text-foreground/70">{d}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                  <a href="/reservation" className="btn-hero btn-sm">
-                    Réserver cette chambre
-                  </a>
-                  <a href="/contact" className="btn-outline btn-sm">
-                    Nous contacter
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="flex gap-2">
+          {chambre.gallery.map((src, i) => (
+            <button key={src} type="button" onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`}
+              className={cn("aspect-[3/2] flex-1 overflow-hidden", photo === i ? "ring-2 ring-accent" : "opacity-60 hover:opacity-100")}>
+              <img src={src} alt="" className="h-full w-full object-cover" />
+            </button>
+          ))}
         </div>
       </div>
-    </div>
+      <div className="space-y-6">
+        <h2 className="font-display text-3xl italic">{chambre.name}</h2>
+        <p className="text-sm leading-relaxed text-foreground/80">{chambre.description}</p>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-foreground/70">
+          {chambre.details.map((d) => <li key={d}>{d}</li>)}
+        </ul>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <a href="/reservation" className="btn-hero btn-sm">Réserver cette chambre</a>
+          <a href="/contact" className="btn-outline btn-sm">Nous contacter</a>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default function ChambresPage() {
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const chambre = chambres.find((c) => c.slug === ouverte);
+
   return (
-    <main className="pt-32 pb-20 px-6 max-w-5xl mx-auto">
-      <div className="text-center mb-16 fade-in-up">
-        <span className="eyebrow justify-center mb-4">
-          <span className="rule mr-2" /> Pesaulhe{" "}
-          <span className="rule ml-2" />
-        </span>
-        <h1 className="text-5xl font-display italic mt-4">
-          Les Chambres d'Hôtes
-        </h1>
-        <img src="https://res.cloudinary.com/immerswrite/image/upload/v1777293022/pesaulhe_hzuwff.jpg" alt="Pesaulhe" className="mt-4"/>
-        <p className="mt-4 text-muted-foreground text-sm max-w-md mx-auto">
-          Cliquez sur le nom d'une chambre pour découvrir ses prestations.
-        </p>
+    <main className="mx-auto max-w-5xl px-4 pb-20 pt-32 sm:px-6">
+      <div className="mb-10 text-center">
+        <h1 className="font-display text-4xl italic sm:text-5xl">Les Chambres d'Hôtes</h1>
+        <p className="mt-4 text-sm text-muted-foreground">Touchez une chambre pour la découvrir.</p>
       </div>
 
-      <div>
-        {chambres.map((chambre) => (
-          <ChambreCard key={chambre.slug} chambre={chambre} />
+      {/* Deux blocs côte à côte, sur ordinateur comme sur mobile */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-8">
+        {chambres.map((c) => (
+          <button key={c.slug} type="button" aria-expanded={ouverte === c.slug} aria-controls="detail-chambre"
+            onClick={() => setOuverte(ouverte === c.slug ? null : c.slug)}
+            className={cn("flex flex-col border text-left shadow-soft hover:shadow-editorial",
+              ouverte === c.slug ? "border-accent ring-1 ring-accent" : "border-border")}>
+            <img src={c.thumbnail} alt="" className="aspect-[4/3] w-full object-cover" />
+            <span className="flex flex-1 flex-col gap-1 p-3 sm:p-5">
+              <span className="font-display text-xl italic sm:text-3xl">{c.name}</span>
+              <span className="hidden text-sm text-muted-foreground sm:block">{c.tagline}</span>
+              <span className="text-xs sm:text-sm">{c.capacity}</span>
+              <span className="mt-auto pt-2 font-display text-lg italic text-accent">{c.price} / nuit</span>
+            </span>
+          </button>
         ))}
       </div>
+
+      {chambre && <ChambreDetail key={chambre.slug} chambre={chambre} />}
     </main>
   );
 }
